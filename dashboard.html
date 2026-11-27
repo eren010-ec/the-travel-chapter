@@ -137,6 +137,10 @@ body { font-family:'Nunito',sans-serif; background:var(--cream); color:var(--tex
 .ci-box.bonus { font-size:1.3rem; }
 .ci-box.bonus.lit { background:linear-gradient(135deg,var(--gold),var(--gold2)); }
 .ci-box.pop { animation:ci-pop 0.55s ease; }
+/* Until the first check-in data arrives: placeholder boxes, dimmed streak/hint */
+.checkin-card.ci-loading .checkin-streak, .checkin-card.ci-loading .checkin-hint { opacity:0.35; }
+.checkin-card.ci-loading .ci-box { animation:ci-skel 1.2s ease-in-out infinite; }
+@keyframes ci-skel { 0%,100% { opacity:0.25; } 50% { opacity:0.5; } }
 
 /* Day-7 lucky draw modal */
 .draw-sub { font-size:0.82rem; color:var(--smoke); margin-bottom:16px; }
@@ -420,16 +424,16 @@ textarea { resize:vertical; min-height:80px; }
       <h1><span data-i18n="dash.overview_welcome">Welcome back,</span> <em id="ov-name">traveller</em></h1>
       <p data-i18n="dash.overview_subtitle">Here's a snapshot of your journey with us.</p>
     </div>
-    <div class="card checkin-card" id="checkin-card">
+    <div class="card checkin-card ci-loading" id="checkin-card">
       <div class="checkin-main">
         <div>
           <div class="card-title" data-i18n="dash.checkin_title">Daily Check-In</div>
-          <div class="checkin-streak"><span id="ci-streak">0</span> <span class="lbl" data-i18n="dash.checkin_day_streak">day streak</span></div>
-          <div class="checkin-hint" id="ci-hint"></div>
+          <div class="checkin-streak"><span id="ci-streak">–</span> <span class="lbl" data-i18n="dash.checkin_day_streak">day streak</span></div>
+          <div class="checkin-hint" id="ci-hint">&nbsp;</div>
         </div>
-        <button class="btn-primary" id="btn-checkin" data-i18n="dash.checkin_btn">Check In</button>
+        <button class="btn-primary" id="btn-checkin" data-i18n="dash.checkin_btn" disabled>Check In</button>
       </div>
-      <div class="checkin-boxes" id="ci-boxes"></div>
+      <div class="checkin-boxes" id="ci-boxes"><span class="ci-col"><span class="ci-box"></span><span class="ci-pts">&nbsp;</span></span><span class="ci-col"><span class="ci-box"></span><span class="ci-pts">&nbsp;</span></span><span class="ci-col"><span class="ci-box"></span><span class="ci-pts">&nbsp;</span></span><span class="ci-col"><span class="ci-box"></span><span class="ci-pts">&nbsp;</span></span><span class="ci-col"><span class="ci-box"></span><span class="ci-pts">&nbsp;</span></span><span class="ci-col"><span class="ci-box"></span><span class="ci-pts">&nbsp;</span></span><span class="ci-col"><span class="ci-box bonus"></span><span class="ci-pts">&nbsp;</span></span></div>
       <div class="ci-tickets" id="ci-tickets" hidden>
         <span id="ci-tickets-text"></span>
         <button class="btn-primary" id="btn-play-ticket" data-i18n="dash.draw_tickets_play">Play</button>
@@ -706,6 +710,12 @@ async function init() {
   if (!session) { window.location.href = 'index.html'; return; }
   currentUser = session.user;
 
+  // Check-in card: paint last visit's state instantly, and fetch fresh check-in
+  // data now (alongside the role check) instead of after every other query.
+  renderCheckinFromCache();
+  const checkinReady = Promise.all([loadCheckins(), loadCheckinRewards(), loadDrawTickets()])
+    .then(() => renderCheckin());
+
   // Admin/staff accounts belong on the admin portal, not here
   const { data: roleCheck } = await sb.from('profiles').select('is_admin, is_staff, first_name').eq('id', currentUser.id).single();
   if (roleCheck?.is_admin || roleCheck?.is_staff) {
@@ -720,9 +730,9 @@ async function init() {
   }
 
   await Promise.all([loadProfile(), loadTrips(), loadBookings()]);
-  await Promise.all([loadReferralData(), loadProducts(), loadProductRequests(), loadCheckins(), loadCheckinRewards(), loadVouchers(), loadDrawTickets(), loadDrawPlays()]);
+  await Promise.all([loadReferralData(), loadProducts(), loadProductRequests(), checkinReady, loadVouchers(), loadDrawPlays()]);
   buildTripFilters();
-  renderSidebar(); renderOverview(); renderCheckin(); renderTrips(); renderBookings(); renderVouchers(); renderPoints(); prefillProfile(); renderReferralsPage(); renderDrawPlays(); renderRewards();
+  renderSidebar(); renderOverview(); renderTrips(); renderBookings(); renderVouchers(); renderPoints(); prefillProfile(); renderReferralsPage(); renderDrawPlays(); renderRewards();
   openPendingBooking();
 }
 
@@ -957,7 +967,22 @@ function checkinState() {
   while (done.has(cursor)) { streak++; cursor = ciDateMinus(cursor, 1); }
   return { today, done, checkedToday, streak };
 }
-function renderCheckin(justClaimed) {
+// Last-seen check-in data per member, so the card paints before the network answers.
+function checkinCacheKey() { return 'tc_checkin_' + currentUser.id; }
+function renderCheckinFromCache() {
+  try {
+    const c = JSON.parse(localStorage.getItem(checkinCacheKey()) || 'null');
+    if (!c) return;
+    checkins = c.checkins || []; checkinRewards = c.rewards || []; drawTickets = c.tickets || [];
+    renderCheckin(false, true);
+  } catch (e) {}
+}
+function renderCheckin(justClaimed, fromCache) {
+  const card = document.getElementById('checkin-card');
+  if (!fromCache) {
+    card.classList.remove('ci-loading');
+    try { localStorage.setItem(checkinCacheKey(), JSON.stringify({ checkins, rewards: checkinRewards, tickets: drawTickets })); } catch (e) {}
+  }
   const { checkedToday, streak } = checkinState();
   document.getElementById('ci-streak').textContent = streak;
 
@@ -983,6 +1008,8 @@ function renderCheckin(justClaimed) {
     btn.disabled = false;
     btn.textContent = TC_I18N.t('dash.draw_open_btn');
   }
+  // Cached state is for display only — wait for live data before allowing a check-in.
+  if (fromCache) btn.disabled = true;
 
   // 7-box reward row for the current streak cycle. Boxes light left-to-right as
   // each day is claimed; completing all 7 (day 7, 14, …) starts a fresh row.

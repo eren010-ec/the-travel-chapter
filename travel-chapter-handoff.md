@@ -1015,7 +1015,7 @@ All pushed through `a43bc2d`; admin site deployed after each change; customer si
 - "📄 Import from PDF" next to "+ Add Day": pdf.js 4.10.38 (lazy `import()` from jsdelivr) → lines grouped by baseline → `parseItineraryLines()` (between `// ITIN-PARSER-START/END` in `admin.html`, testable in Node). Finds "Day 1 / DAY 01 / D1: / 第一天 / Hari 1" runs (a fresh Day 1 starts a new run; longest/most-text run wins, so summary tables are skipped), drops repeated headers/footers + page numbers, re-flows wrapped lines.
 - Meals: `Meals: B/L/D`, `(B/L/D)`, `BLD`, `【早/午/晚】`, `早餐：酒店内 午餐：自理`, `Breakfast: Hotel / Lunch: X`, `Sarapan / Makan tengah hari / Makan malam`; X/Nil/自理/own expense = not included; leftover words become the note.
 - Fills the day rows of whichever option the "Day-by-Day Itinerary" dropdown targets (asks before replacing). Text PDFs only — scans show an error. Only tested on synthetic text, **not yet on a real brochure PDF**.
-- Day data: `itinerary_days[].meals` = `['B','L','D']`, `meals_note` (English only, not translated). `trip.html` shows a 🍽 line per day; meal names localised via a local `MEAL_NAMES` table (i18n.js deliberately not touched — it carries the on-hold travel-map edits).
+- Day data: `itinerary_days[].meals` = `['B','L','D']`, `meals_note` (English only, not translated). `trip.html` shows a 🍽 line per day; meal names localised via a local `MEAL_NAMES` table (i18n.js deliberately not touched at the time — it carried the then on-hold travel-map edits, since shipped as the passport in Workstream AI).
 
 ### Bookings: deposit when booking, balance 3 months before departure (`61a5b58` → `13febe5`, `a43bc2d`)
 - First built with an automatic deposit (trip `deposit_per_pax`, else 30%) — the user then asked to **type the deposit received per booking** instead. Current behaviour (`20261111160000_booking_deposit_manual`, applied; supersedes the calc in `20261111140000`):
@@ -1030,8 +1030,42 @@ All pushed through `a43bc2d`; admin site deployed after each change; customer si
 - `award_points_on_confirm()` was fine. Cause: member modal loaded `reward_points` once; confirming a booking from inside it credited points, then "Save All Changes" wrote the stale number back. Now `refreshMemberPoints()` reloads after booking save/delete, and `saveMember()` only sends `reward_points` if the admin changed the field. Points already lost were **not** restored — the user was given a SQL query comparing balances with `sum(points_earned)`.
 
 ### Notes
-- `dashboard.html` / `i18n.js` / `sw-customer.js` carry uncommitted **travel-map** work (on hold). Commits here staged only the payment hunks of `dashboard.html` (`git apply --cached --unidiff-zero` with filtered `git diff -U0` hunks).
+- At the time, `dashboard.html` / `i18n.js` / `sw-customer.js` carried uncommitted **travel-map** work (on hold; shipped 2026-11-30 as the Travel Passport, Workstream AI). Commits here staged only the payment hunks of `dashboard.html` (`git apply --cached --unidiff-zero` with filtered `git diff -U0` hunks).
 - Production deploys of the admin site need the user's go-ahead each time (blocked once without it).
+
+## Workstream AI — Member Travel Passport + Trip Albums (2026-11-30) — SHIPPED
+
+Commit `256bd88` (pushed; customer site live), admin site deployed, migration `20261130140000_trip_photos` applied by the user (table + RLS verified via REST; the private bucket can't be checked as anon — if the first real upload fails with a storage error, run `select id, public from storage.buckets where id = 'trip-photos';` → expect one row, `public = false`).
+
+History: a dashboard **world map** ("My Travel Map", built 2026-11-02, held uncommitted) was replaced by a passport book at the user's request; `world-map.js` was deleted and never committed. An admin per-trip "Countries" picker was built and then **undone** at the user's request — countries still come only from trip titles.
+
+### Member dashboard — Travel Passport (`dashboard.html`, Overview, replaces the map card)
+- Flip book: **cover** (navy, gold foil, "PASSPORT · Travel Memories") → **holder page** (initials photo, surname/given names, passport no. `TC` + referral code, member since, country count, signature, MRZ lines) → **visa pages** (4 stamps each, at least 2 pages) → **back cover** (tap = close). Turn pages by tapping right/left side, swiping, ‹ › buttons or arrow keys; CSS 3D `rotateY` around the left edge (`ppGo()`), several pages turn one after another.
+- **One stamp per trip (departure) × country** — user's choice. A member who did Kansai and Hokkaido gets two Japan stamps. Stamp = "✈ ARRIVED", up to 2 cities + "+N", country tag, **that booking's departure date**; ink colour/shape from the country, tilt from the stamp key. Counter = distinct countries.
+- Visited = `completed`, or `confirmed` with departure date ≤ today (MYT). Confirmed future trips = faint dashed **Upcoming** stamp (not clickable). Pending/cancelled = nothing.
+- Tapping a stamp or the **"Click to view ›"** label under it opens the **album** popup: country, all cities of that trip, date, photo count, the departure's photos in a grid → full-screen viewer (arrows/Esc). Empty album: "Your trip photos will appear here once our team uploads them."
+- New stamp since last visit (localStorage `tc_pp_seen_v2_<uid>`, keyed `trip_id|date|country`): toast "✨ New passport stamp: Biei, Japan!", the book flips to that page, the stamp thumps in.
+- Bookings now load `trips(title, duration_days, itinerary_days, packages)` (≤ ~16 KB per trip) for the cities. `loadTripAlbums()` reads `trip_photos` (RLS limits it to the member's departures) and signs URLs for 6 h.
+- i18n: `dash.pp_*` keys in en/zh/ms (the never-shipped `dash.map_*` keys were removed). `sw-customer.js` cache v16 with `trip-countries.js` in the shell.
+
+### Countries + cities (`trip-countries.js`, new file at repo root)
+- `TC_tripCountries(title)` — keyword rules on the trip **title** (Chinese + English; multi-country tours like BALKANS / CENTRAL EUROPE / CAUCASUS map to their route; a "KUCHING–X CHARTER" never counts as Malaysia). 90 of 92 live trips recognised; ROYAL and DISNEY (cruises) aren't.
+- `TC_tripCities(text, countries)` — `CITY_DATA` list (~400 cities, `"English|中文|ALIAS"` per country) matched against the itinerary **day titles** (booked package first, else all) then the title, in order of appearance; tolerates the doubled words from PDF import ("OSAKAOSAKA"). **Kuala Lumpur is deliberately excluded** (departure city). Only cities of the trip's countries count. ~78 of 92 trips get cities; the rest show the country alone (cruises; ENGLAND, GREECE, VIETNAM, MALDIVES… — they have no day rows). Fix a missing city by adding it to `CITY_DATA`, or by adding day rows to the trip.
+
+### Admin — Trip Albums page (`admin/admin.html`, sidebar under Trips)
+- Departures table = distinct (trip, departure date) from **confirmed/completed** bookings (plus any departure that already has photos): trip, date, member count (names on hover), photo count. Search + Past / Upcoming / All.
+- Album popup: who it's shared with, click-or-drop upload box, grid with caption (saves on change), ◀ ▶ reorder (renumbers `sort_order`), Delete (`confirm()` — native dialog). Uploads are decoded in the browser and saved as two JPEGs: full ≤ 2000px (q 0.85) + thumb ≤ 480px (q 0.8) → `trip-photos/{trip_id}/{date}/{uuid}.jpg` and `_t.jpg`.
+- `loadBookings()` now also selects `trip_id` from `bookings` (merged with `get_admin_bookings`).
+
+### Database (`supabase/migrations/20261130140000_trip_photos.sql`)
+- `trip_photos(id, trip_id → trips on delete cascade, departure_date date, path, thumb_path, caption, sort_order, created_at)`.
+- RLS: `is_admin_or_staff()` all; members **select** only where they have a confirmed/completed booking with the same `trip_id` + `departure_date`.
+- **Private** bucket `trip-photos` (10 MB, jpeg/png/webp). Storage policies: staff all; members read an object only if it is the `path`/`thumb_path` of a `trip_photos` row they can see.
+- Deleting a trip cascades the rows but leaves the files in storage.
+
+### Notes
+- Local previews: `dashboard.__preview.html` (gitignored) = real dashboard with a mocked member, real itineraries and sample albums, served on the Tailscale IP. **Never leave an `admin/*.__preview.html` in `admin/` when deploying** — `netlify deploy --dir=admin` uploads it regardless of `.gitignore` (one was removed just before this deploy).
+- Not yet exercised live: a real upload on the production admin, and a member seeing real photos.
 
 ## Task checklist
 
@@ -1102,3 +1136,7 @@ All pushed through `a43bc2d`; admin site deployed after each change; customer si
 - [x] **Workstream AH (2026-11-11) — SHIPPED.** Multi-member Add Booking (+ bookings admin INSERT policy), PDF itinerary import + per-day meals, manual deposit / balance-due-3-months payments, dashboard deposits card, member-modal points overwrite fix. Pushed through `a43bc2d`; migrations `20261111120000`, `20261111140000`, `20261111160000` applied.
 - [ ] Follow-up (verification): import a real itinerary PDF; add a multi-member booking; enter a deposit and tick balance received; confirm a booking from the member modal and check points.
 - [ ] Follow-up (data): compare members' `reward_points` with `sum(points_earned)` and top up anyone who lost booking points to the old member-modal overwrite.
+- [x] **Workstream AI (2026-11-30) — SHIPPED.** Member Travel Passport (flip book, one stamp per trip × country with cities + departure date, upcoming stamps, per-departure photo albums) + admin Trip Albums upload page. Commit `256bd88` pushed, admin deployed, migration `20261130140000_trip_photos` applied. World map and the admin "Countries" picker were dropped.
+- [ ] Follow-up (verification): upload a real album in admin → Trip Albums, then log in as a member on that departure and open the stamp. If the upload fails with a storage error, check the `trip-photos` bucket exists (query in Workstream AI).
+- [ ] Follow-up (optional): add day-by-day rows to trips without them (ENGLAND, GREECE, VIETNAM, MALDIVES…) so their stamps show cities; ROYAL / DISNEY cruises have no country and get no stamp.
+- [ ] Follow-up (optional): deleting a trip leaves its album files in the `trip-photos` bucket (rows cascade, files don't).

@@ -16,6 +16,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="i18n.js"></script>
 <script src="mobile-tabbar.js" defer></script>
+<script src="trip-countries.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,300..900;1,400..700&display=swap" rel="stylesheet">
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -78,7 +79,7 @@ body { font-family:'Nunito',sans-serif; background:var(--cream); color:var(--tex
 .member-tier { font-size:0.63rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold2); margin-top:1px; }
 
 /* ── MAIN ── */
-.main { margin-left:var(--sidebar-w); flex:1; padding:40px 44px; min-height:100vh; background:var(--cream); }
+.main { margin-left:var(--sidebar-w); flex:1; min-width:0; padding:40px 44px; min-height:100vh; background:var(--cream); }
 .page { display:none; animation:fadeIn 0.22s ease; }
 .page.active { display:block; }
 @keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
@@ -92,6 +93,136 @@ body { font-family:'Nunito',sans-serif; background:var(--cream); color:var(--tex
 .card { background:var(--white); border:1px solid var(--border); border-radius:14px; padding:24px; margin-bottom:20px; }
 .card-title { font-size:0.68rem; font-weight:500; letter-spacing:0.15em; text-transform:uppercase; color:var(--smoke); margin-bottom:16px; }
 .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px; }
+/* ── TRAVEL PASSPORT ── */
+.pp-card { padding:22px 22px 20px; }
+.pp-head { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin-bottom:16px; flex-wrap:wrap; }
+.pp-head .card-title { margin-bottom:6px; }
+.pp-count { font-size:1.9rem; font-weight:300; color:var(--navy); line-height:1; }
+.pp-count b { font-weight:800; color:var(--gold); }
+.pp-count .lbl { font-size:0.8rem; color:var(--smoke); font-weight:500; margin-left:6px; }
+.pp-hint { font-size:0.75rem; color:var(--smoke); }
+.pp-stage { display:flex; flex-direction:column; align-items:center; gap:14px; padding:6px 0 2px; }
+.pp-book { position:relative; width:min(100%, 320px); aspect-ratio:88/125; perspective:1800px; user-select:none; -webkit-user-select:none; touch-action:pan-y; outline:none; }
+.pp-book:focus-visible { box-shadow:0 0 0 3px rgba(31,111,214,0.35); border-radius:6px 14px 14px 6px; }
+/* page edges peeking out on the right */
+.pp-book::before { content:''; position:absolute; top:7px; bottom:7px; right:-6px; width:9px; border-radius:0 5px 5px 0; background:repeating-linear-gradient(90deg,#fbf8ef 0 1px,#d8d0bb 1px 2px); box-shadow:3px 6px 14px rgba(15,37,87,0.18); }
+.pp-page { position:absolute; inset:0; overflow:hidden; border-radius:4px 12px 12px 4px; background:#f8f4e8; box-shadow:0 12px 30px rgba(15,37,87,0.2);
+  transform-origin:left center; backface-visibility:hidden; -webkit-backface-visibility:hidden; cursor:pointer;
+  transition:transform 0.85s cubic-bezier(.35,.7,.25,1), filter 0.85s; }
+.pp-page.turned { transform:rotateY(-180deg); pointer-events:none; filter:brightness(0.75); }
+.pp-instant .pp-page { transition:none !important; }
+/* spine shadow on inside pages */
+.pp-page:not(.pp-cover):not(.pp-back)::after { content:''; position:absolute; inset:0; pointer-events:none; background:linear-gradient(90deg, rgba(60,45,10,0.16), rgba(60,45,10,0) 9%); }
+@media (prefers-reduced-motion: reduce) { .pp-page { transition-duration:0.01s; } }
+
+/* covers: navy leather with gold foil */
+.pp-cover, .pp-back { background:radial-gradient(120% 90% at 30% 15%, #1f468f 0%, #11295f 55%, #0b1d47 100%); color:#e9c66b; border-radius:5px 14px 14px 5px; }
+.pp-cover::before, .pp-back::before { content:''; position:absolute; inset:0; pointer-events:none; opacity:0.35; mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>"); }
+.pp-cover::after, .pp-back::after { content:''; position:absolute; inset:9px; border:1px solid rgba(233,198,107,0.35); border-radius:3px 9px 9px 3px; pointer-events:none; }
+.pp-foil { background:linear-gradient(180deg,#f7e3a1 0%,#e2b551 45%,#b98a2c 100%); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 1px 0 rgba(0,0,0,0.35)); }
+.pp-cover-in { position:relative; z-index:1; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:space-between; text-align:center; padding:13% 10% 10%; }
+.pp-brand { font-size:0.72rem; font-weight:800; letter-spacing:0.28em; }
+.pp-emblem { width:44%; filter:drop-shadow(0 1px 0 rgba(0,0,0,0.4)); }
+.pp-word { font-size:1.65rem; font-weight:800; letter-spacing:0.32em; margin-right:-0.32em; }
+.pp-sub { font-size:0.68rem; letter-spacing:0.2em; margin-top:4px; text-transform:uppercase; }
+.pp-chip { width:30px; height:20px; margin:12px auto 0; border:1.5px solid #e2b551; border-radius:3px; position:relative; opacity:0.85; }
+.pp-chip::after { content:''; position:absolute; left:50%; top:50%; width:9px; height:9px; border:1.5px solid #e2b551; border-radius:50%; transform:translate(-50%,-50%); }
+.pp-tap { font-size:0.66rem; color:rgba(233,198,107,0.75); letter-spacing:0.08em; animation:ppTap 2.2s ease-in-out infinite; }
+@keyframes ppTap { 0%,100% { opacity:0.45; } 50% { opacity:1; } }
+.pp-back-text { font-size:0.74rem; line-height:1.6; color:rgba(233,198,107,0.9); max-width:85%; }
+.pp-barcode { width:62%; height:30px; background:repeating-linear-gradient(90deg,#e2b551 0 2px,transparent 2px 4px,#e2b551 4px 5px,transparent 5px 8px,#e2b551 8px 11px,transparent 11px 12px); opacity:0.7; }
+.pp-site { font-size:0.68rem; letter-spacing:0.18em; margin-top:8px; }
+
+/* inside pages: security-paper pattern */
+.pp-paper { position:relative; height:100%; padding:16px 16px 12px 20px; display:flex; flex-direction:column;
+  background:
+    repeating-radial-gradient(circle at 50% 46%, rgba(31,111,214,0.05) 0 1px, transparent 1px 7px),
+    linear-gradient(160deg,#fbf8ef,#f3eddc); }
+.pp-paper::before { content:''; position:absolute; left:50%; top:46%; width:58%; aspect-ratio:1; transform:translate(-50%,-50%); opacity:0.06; pointer-events:none;
+  background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%230f2557' stroke-width='2'><circle cx='50' cy='50' r='46'/><ellipse cx='50' cy='50' rx='20' ry='46'/><path d='M4 50h92M12 27h76M12 73h76'/></svg>") center/contain no-repeat; }
+.pp-ph { display:flex; justify-content:space-between; align-items:baseline; font-size:0.6rem; font-weight:800; letter-spacing:0.22em; text-transform:uppercase; color:#8a7a52; border-bottom:1px solid rgba(138,122,82,0.3); padding-bottom:6px; }
+.pp-pno { font-size:0.62rem; color:#8a7a52; text-align:center; margin-top:auto; padding-top:6px; letter-spacing:0.1em; }
+
+/* data page */
+.pp-data { display:grid; grid-template-columns:38% 1fr; gap:12px; margin-top:14px; }
+.pp-photo { aspect-ratio:3/4; border-radius:4px; background:linear-gradient(160deg,#3d7fe0,#0f2557); color:#fff; display:flex; align-items:center; justify-content:center; font-size:1.7rem; font-weight:800; box-shadow:inset 0 0 0 3px rgba(255,255,255,0.6); }
+.pp-fields { display:flex; flex-direction:column; gap:7px; min-width:0; }
+.pp-f { min-width:0; }
+.pp-f small { display:block; font-size:0.52rem; letter-spacing:0.12em; text-transform:uppercase; color:#8a7a52; }
+.pp-f b { display:block; font-size:0.8rem; color:#1b2a4e; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pp-sig { margin-top:14px; font-family:'Brush Script MT','Segoe Script',cursive; font-size:1.3rem; color:#1b2a4e; opacity:0.8; border-bottom:1px solid rgba(138,122,82,0.35); padding-bottom:2px; }
+.pp-mrz { margin-top:auto; font-family:'OCR B','Consolas','Courier New',monospace; font-size:0.6rem; line-height:1.45; letter-spacing:0.06em; color:#1b2a4e; word-break:break-all; background:rgba(255,255,255,0.55); padding:6px 4px; border-radius:3px; }
+
+/* visa pages + stamps */
+.pp-grid { flex:1; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; gap:6px; padding-top:8px; }
+.pp-slot { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; min-width:0; }
+.pp-view { font-size:0.6rem; font-weight:800; letter-spacing:0.04em; color:var(--gold); background:rgba(255,255,255,0.75); border:1px solid rgba(31,111,214,0.25); border-radius:999px; padding:2px 9px; cursor:pointer; white-space:nowrap; }
+.pp-view:hover { background:#fff; }
+.pp-empty { grid-column:1/-1; grid-row:1/-1; align-self:center; text-align:center; font-size:0.78rem; line-height:1.6; color:#8a7a52; padding:0 12%; }
+.pp-stw { position:relative; width:90%; display:flex; justify-content:center; }
+.pp-stamp { --ink:#1f4fb8; --rot:0deg; position:relative; width:100%; aspect-ratio:1; padding:6px; margin:0; background:none; cursor:pointer;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; text-align:center;
+  color:var(--ink); border:2.5px solid var(--ink); border-radius:50%; transform:rotate(var(--rot)); opacity:0.88; mix-blend-mode:multiply;
+  font-family:'Courier New',Courier,monospace; text-transform:uppercase; transition:transform 0.2s;
+  -webkit-mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='2' seed='4'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.75'/></filter><rect width='140' height='140' filter='url(%23g)'/></svg>");
+          mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='2' seed='4'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.75'/></filter><rect width='140' height='140' filter='url(%23g)'/></svg>"); }
+.pp-stamp::before { content:''; position:absolute; inset:4px; border:1.2px solid var(--ink); border-radius:inherit; pointer-events:none; }
+.pp-stamp.rect { aspect-ratio:1.18; border-radius:7px; }
+.pp-stamp.oval { aspect-ratio:1.3; border-radius:50%; }
+.pp-stamp:hover, .pp-stamp:focus-visible { transform:rotate(var(--rot)) scale(1.06); outline:none; }
+.pp-stamp .st-top { font-size:0.5rem; font-weight:700; letter-spacing:0.14em; }
+.pp-stamp .st-name { font-size:0.82rem; font-weight:900; line-height:1.05; letter-spacing:0.02em; max-width:88%; overflow-wrap:anywhere; }
+.pp-stamp .st-name.sm { font-size:0.66rem; }
+.pp-stamp .st-name.xs { font-size:0.54rem; }
+.pp-stamp .st-city { font-size:0.76rem; font-weight:900; line-height:1.08; letter-spacing:0.01em; max-width:86%; overflow-wrap:anywhere; }
+.pp-stamp .st-city.sm { font-size:0.66rem; }
+.pp-stamp .st-city.xs { font-size:0.56rem; }
+.pp-stamp .st-more { font-size:0.46rem; font-weight:800; letter-spacing:0.08em; margin-top:-1px; }
+.pp-stamp .st-country { font-size:0.48rem; font-weight:700; letter-spacing:0.16em; padding:1px 5px; border:1px solid var(--ink); border-radius:3px; }
+.album-head .pp-stamp .st-city, .album-head .pp-stamp .st-country { font-size:0.34rem; padding:0 2px; }
+.album-head .pp-stamp .st-more { font-size:0.3rem; }
+.album-cities { color:var(--navy); font-weight:600; }
+.pp-stamp .st-date { font-size:0.5rem; font-weight:700; letter-spacing:0.06em; border-top:1px solid var(--ink); padding-top:2px; }
+.pp-stamp.ghost { --ink:#8d97b0; border-style:dashed; opacity:0.55; cursor:default; }
+.pp-stamp.ghost::before { border-style:dashed; }
+.pp-stamp.ghost:hover { transform:rotate(var(--rot)); }
+.pp-stamp.fresh { animation:ppStampIn 0.7s cubic-bezier(.2,1.5,.4,1) both; }
+@keyframes ppStampIn { 0% { transform:rotate(var(--rot)) scale(2.3); opacity:0; } 55% { opacity:0.95; } 100% { transform:rotate(var(--rot)) scale(1); opacity:0.88; } }
+.pp-photos { position:absolute; right:-4px; bottom:-2px; font-size:0.6rem; font-weight:800; padding:2px 6px; border-radius:999px; background:var(--navy); color:#fff; pointer-events:none; box-shadow:0 2px 6px rgba(15,37,87,0.3); }
+
+.pp-ctrl { display:flex; align-items:center; gap:14px; }
+.pp-nav { width:34px; height:34px; border-radius:50%; border:1px solid var(--border); background:#fff; color:var(--navy); font-size:1.1rem; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+.pp-nav:disabled { opacity:0.35; cursor:default; }
+.pp-pos { min-width:110px; text-align:center; font-size:0.75rem; font-weight:600; color:var(--smoke); }
+
+/* album */
+#album-modal .modal { max-width:720px; max-height:88vh; overflow-y:auto; position:relative; }
+.album-x { position:absolute; top:14px; right:14px; width:32px; height:32px; border-radius:50%; border:1px solid var(--border); background:#fff; color:var(--smoke); font-size:0.9rem; cursor:pointer; }
+.album-head { display:flex; align-items:center; gap:14px; margin-bottom:18px; padding-right:40px; }
+.album-head .pp-stamp { width:64px; flex:none; cursor:default; padding:3px; gap:1px; }
+.album-head .pp-stamp .st-name { font-size:0.42rem; }
+.album-head .pp-stamp .st-top, .album-head .pp-stamp .st-date { font-size:0.32rem; }
+.album-head h2 { font-size:1.4rem; color:var(--navy); margin:0; }
+.album-sub { font-size:0.78rem; color:var(--smoke); margin-top:2px; }
+.album-trip + .album-trip { margin-top:20px; padding-top:18px; border-top:1px solid var(--border); }
+.album-trip-head { display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:10px; font-size:0.85rem; }
+.album-trip-head b { color:var(--navy); }
+.album-trip-head span { font-size:0.74rem; color:var(--smoke); white-space:nowrap; }
+.album-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(120px, 1fr)); gap:8px; }
+.album-ph { aspect-ratio:1; padding:0; border:none; border-radius:8px; overflow:hidden; cursor:zoom-in; background:var(--cream2); }
+.album-ph img { width:100%; height:100%; object-fit:cover; display:block; transition:transform 0.3s; }
+.album-ph:hover img { transform:scale(1.05); }
+.album-empty { padding:22px 16px; border:1px dashed var(--border); border-radius:10px; text-align:center; font-size:0.8rem; color:var(--smoke); background:var(--cream); }
+.pp-lb { position:fixed; inset:0; z-index:300; background:rgba(8,16,38,0.92); display:none; align-items:center; justify-content:center; }
+.pp-lb.open { display:flex; }
+.pp-lb img { max-width:92vw; max-height:80vh; border-radius:6px; box-shadow:0 20px 60px rgba(0,0,0,0.5); }
+.pp-lb-cap { position:absolute; left:0; right:0; bottom:22px; text-align:center; color:rgba(255,255,255,0.85); font-size:0.8rem; padding:0 60px; }
+.pp-lb button { position:absolute; width:44px; height:44px; border-radius:50%; border:none; background:rgba(255,255,255,0.14); color:#fff; font-size:1.3rem; cursor:pointer; }
+.pp-lb .lb-x { top:18px; right:18px; font-size:1rem; }
+.pp-lb .lb-prev { left:16px; top:50%; transform:translateY(-50%); }
+.pp-lb .lb-next { right:16px; top:50%; transform:translateY(-50%); }
+@media(max-width:600px){ .pp-head { flex-direction:column; align-items:flex-start; } .pp-lb .lb-prev, .pp-lb .lb-next { top:auto; bottom:60px; transform:none; } }
 .grid-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:20px; }
 
 /* ── STAT CARDS ── */
@@ -260,6 +391,11 @@ textarea { resize:vertical; min-height:80px; }
 .total-box { padding:14px 16px; background:var(--cream2); border:1px solid var(--border); border-radius:10px; }
 .total-box .lbl { font-size:0.68rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--smoke); margin-bottom:4px; }
 .total-box .val { font-family:'Nunito',sans-serif; font-size:1.6rem; font-weight:300; color:var(--gold); }
+.pay-plan { margin-top:8px; padding-top:8px; border-top:1px solid var(--border); font-size:0.78rem; line-height:1.5; color:var(--smoke); }
+.pay-plan:empty { display:none; }
+.pay-plan b { color:var(--ink, #1f2937); }
+.booking-pay { font-size:0.72rem; font-weight:600; margin-top:3px; }
+.booking-pay.due { color:#b45309; } .booking-pay.deposit { color:#1d4ed8; } .booking-pay.late { color:#b91c1c; } .booking-pay.paid { color:#15803d; }
 
 /* ── TOAST ── */
 .toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(80px); padding:11px 22px; border-radius:50px; font-size:0.8rem; transition:transform 0.4s cubic-bezier(0.34,1.56,0.64,1); z-index:200; white-space:nowrap; border:1px solid; background:var(--white); }
@@ -292,11 +428,6 @@ textarea { resize:vertical; min-height:80px; }
     background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:8px;
   }
   .hamburger span { display:block; width:17px; height:2px; background:var(--gold2); border-radius:2px; transition:transform 0.25s, opacity 0.2s; }
-.pay-plan { margin-top:8px; padding-top:8px; border-top:1px solid var(--border); font-size:0.78rem; line-height:1.5; color:var(--smoke); }
-.pay-plan:empty { display:none; }
-.pay-plan b { color:var(--ink, #1f2937); }
-.booking-pay { font-size:0.72rem; font-weight:600; margin-top:3px; }
-.booking-pay.due { color:#b45309; } .booking-pay.deposit { color:#1d4ed8; } .booking-pay.late { color:#b91c1c; } .booking-pay.paid { color:#15803d; }
   .topbar.nav-open .hamburger span:nth-child(1) { transform:translateY(6px) rotate(45deg); }
   .topbar.nav-open .hamburger span:nth-child(2) { opacity:0; }
   .topbar.nav-open .hamburger span:nth-child(3) { transform:translateY(-6px) rotate(-45deg); }
@@ -443,6 +574,23 @@ textarea { resize:vertical; min-height:80px; }
       <div class="stat-card"><div class="stat-value" id="ov-bookings">—</div><div class="stat-label" data-i18n="dash.stat_bookings">Total Bookings</div></div>
       <div class="stat-card"><div class="stat-value" id="ov-points">—</div><div class="stat-label" data-i18n="dash.stat_points">Points</div></div>
     </div>
+    <div class="card pp-card" id="passport-card">
+      <div class="pp-head">
+        <div>
+          <div class="card-title" data-i18n="dash.pp_title">My Travel Passport</div>
+          <div class="pp-count" id="pp-count"></div>
+        </div>
+        <div class="pp-hint" id="pp-hint"></div>
+      </div>
+      <div class="pp-stage">
+        <div class="pp-book" id="pp-book" tabindex="0" aria-roledescription="passport"></div>
+        <div class="pp-ctrl">
+          <button type="button" class="pp-nav" id="pp-prev" aria-label="Previous page">‹</button>
+          <span class="pp-pos" id="pp-pos"></span>
+          <button type="button" class="pp-nav" id="pp-next" aria-label="Next page">›</button>
+        </div>
+      </div>
+    </div>
     <div class="grid-2">
       <div class="card"><div class="card-title" data-i18n="dash.recent_bookings">Recent Bookings</div><div id="ov-recent"></div></div>
       <div class="card"><div class="card-title" data-i18n="dash.points_summary">Points Summary</div><div id="ov-progress"></div></div>
@@ -574,6 +722,20 @@ textarea { resize:vertical; min-height:80px; }
 </main>
 
 <!-- BOOKING MODAL -->
+<div class="modal-overlay" id="album-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="album-title">
+    <button type="button" class="album-x" id="album-close" aria-label="Close">✕</button>
+    <div class="album-head"><div id="album-stamp"></div><div><h2 id="album-title"></h2><div class="album-sub" id="album-sub"></div></div></div>
+    <div id="album-body"></div>
+  </div>
+</div>
+<div class="pp-lb" id="pp-lb" role="dialog" aria-modal="true">
+  <button type="button" class="lb-x" aria-label="Close">✕</button>
+  <button type="button" class="lb-prev" aria-label="Previous photo">‹</button>
+  <img alt="">
+  <button type="button" class="lb-next" aria-label="Next photo">›</button>
+  <div class="pp-lb-cap"></div>
+</div>
 <div class="modal-overlay" id="booking-modal">
   <div class="modal">
     <h2 id="modal-trip-name" data-i18n="dash.modal_book_trip">Book Trip</h2>
@@ -730,7 +892,7 @@ async function init() {
   }
 
   await Promise.all([loadProfile(), loadTrips(), loadBookings()]);
-  await Promise.all([loadReferralData(), loadProducts(), loadProductRequests(), checkinReady, loadVouchers(), loadDrawPlays()]);
+  await Promise.all([loadReferralData(), loadProducts(), loadProductRequests(), checkinReady, loadVouchers(), loadDrawPlays(), loadTripAlbums()]);
   buildTripFilters();
   renderSidebar(); renderOverview(); renderTrips(); renderBookings(); renderVouchers(); renderPoints(); prefillProfile(); renderReferralsPage(); renderDrawPlays(); renderRewards();
   openPendingBooking();
@@ -767,7 +929,7 @@ async function loadTrips() {
   trips = data || [];
 }
 async function loadBookings() {
-  const { data } = await sb.from('bookings').select('*, trips(title, duration_days)').eq('member_id', currentUser.id).order('booked_at', { ascending: false });
+  const { data } = await sb.from('bookings').select('*, trips(title, duration_days, itinerary_days, packages)').eq('member_id', currentUser.id).order('booked_at', { ascending: false });
   bookings = data || [];
 }
 async function loadVouchers() {
@@ -938,6 +1100,322 @@ function renderOverview() {
         <span style="font-family:'Nunito',sans-serif;font-size:1.3rem;color:var(--gold);">${(profile?.reward_points || 0).toLocaleString()}</span>
       </div>
     </div>`;
+
+  renderPassport();
+}
+
+// ── TRAVEL PASSPORT ──────────────────────────────────────────
+// A passport book: cover → holder page → visa pages → back cover, flipped page by page.
+// Each country the member has travelled to gets a stamp: a completed booking, or a confirmed
+// one whose departure date has passed. Confirmed future trips get a faint "upcoming" stamp.
+// Countries come from the trip title (trip-countries.js). Tapping a stamp opens the photo
+// album of that country's departures — one shared album per trip + departure date.
+// tripAlbums: [{ trip_id, departure_date, photos: [{ url, thumb, caption }] }] — from trip_photos
+// (admin "Trip Albums" page). RLS only returns departures this member has a confirmed/completed
+// booking on; files are in the private trip-photos bucket, so they come as signed URLs.
+let tripAlbums = [];
+async function loadTripAlbums() {
+  const { data, error } = await sb.from('trip_photos').select('trip_id, departure_date, path, thumb_path, caption, sort_order, created_at')
+    .order('sort_order', { ascending: true }).order('created_at', { ascending: true });
+  if (error || !data?.length) { tripAlbums = []; return; }
+  const paths = [...new Set(data.flatMap(p => [p.path, p.thumb_path]).filter(Boolean))];
+  const { data: signed } = await sb.storage.from('trip-photos').createSignedUrls(paths, 60 * 60 * 6);
+  const url = Object.fromEntries((signed || []).filter(x => x.signedUrl).map(x => [x.path, x.signedUrl]));
+  const byKey = new Map();
+  for (const p of data) {
+    if (!url[p.path]) continue;
+    const key = p.trip_id + '|' + String(p.departure_date).slice(0, 10);
+    if (!byKey.has(key)) byKey.set(key, { trip_id: p.trip_id, departure_date: String(p.departure_date).slice(0, 10), photos: [] });
+    byKey.get(key).photos.push({ url: url[p.path], thumb: url[p.thumb_path] || url[p.path], caption: p.caption || '' });
+  }
+  tripAlbums = [...byKey.values()];
+}
+let ppPage = 0, ppStamps = [];
+const ppFreshPending = new Set();
+const PP_PER_PAGE = 4;
+const PP_INKS = ['#1f4fb8', '#b3261e', '#1d7a46', '#6b3fa0', '#0f6e7a', '#a35a00', '#c2185b'];
+const ppEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// One stamp per trip (departure) and country, carrying the cities that trip visits there.
+function passportStamps() {
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' });
+  const visited = new Map(), upcoming = new Map();
+  for (const b of bookings) {
+    const gone = b.status === 'completed' || (b.status === 'confirmed' && b.departure_date && b.departure_date <= today);
+    const into = gone ? visited : b.status === 'confirmed' ? upcoming : null;
+    if (!into) continue;
+    const date = b.departure_date ? String(b.departure_date).slice(0, 10) : null;
+    const codes = window.TC_tripCountries ? TC_tripCountries(b.trips?.title) : [];
+    const cities = codes.length && window.TC_tripCities ? TC_tripCities(ppTripText(b), codes) : [];
+    for (const c of codes) {
+      const key = `${b.trip_id}|${date || ''}|${c}`;
+      if (into.has(key)) continue; // same departure booked twice
+      into.set(key, { key, code: c, date, trips: [b], cities: cities.filter(x => x.cc === c) });
+    }
+  }
+  const byDate = (a, b) => (a.date || '9999').localeCompare(b.date || '9999') || countryName(a.code).localeCompare(countryName(b.code));
+  return { visited: [...visited.values()].sort(byDate), upcoming: [...upcoming.values()].sort(byDate) };
+}
+// Itinerary day titles (of the booked option when we can tell which), then the trip title.
+function ppTripText(b) {
+  const t = b.trips || {}, pk = Array.isArray(t.packages) ? t.packages : [];
+  const pkg = pk.find(p => p.label && p.label === b.package_label);
+  const days = pkg?.itinerary_days?.length ? pkg.itinerary_days
+    : [...(t.itinerary_days || []), ...pk.flatMap(p => p.itinerary_days || [])];
+  return [...days.map(d => d.title || ''), t.title || ''].join(' \n ');
+}
+function ppCityName(c) { return TC_I18N.lang === 'zh' && c.zh ? c.zh : c.en; }
+function countryName(code) {
+  try {
+    const loc = TC_I18N.lang === 'zh' ? 'zh-CN' : TC_I18N.lang;
+    return new Intl.DisplayNames([loc, 'en'], { type: 'region' }).of(code) || code;
+  } catch { return code; }
+}
+function ppHash(s) { let h = 7; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; }
+function ppDate(iso) {
+  if (!iso) return '';
+  const d = new Date(String(iso).slice(0, 10) + 'T00:00:00');
+  return d.toLocaleDateString((typeof DATE_LOCALES !== 'undefined' && DATE_LOCALES[TC_I18N.lang]) || 'en-GB',
+    { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
+}
+// One album per departure (trip + date) the member was on in this country.
+function stampAlbums(s) {
+  const seen = new Set(), out = [];
+  for (const b of s.trips) {
+    const date = b.departure_date ? String(b.departure_date).slice(0, 10) : '';
+    const key = b.trip_id + '|' + date;
+    if (seen.has(key)) continue; seen.add(key);
+    const a = tripAlbums.find(a => a.trip_id === b.trip_id && String(a.departure_date || '').slice(0, 10) === date);
+    out.push({ title: b.trips?.title || '', date, photos: a?.photos || [] });
+  }
+  return out.sort((x, y) => x.date.localeCompare(y.date));
+}
+
+function stampHtml(s, ghost) {
+  const h = ppHash(s.code), name = countryName(s.code);
+  const shape = ['round', 'rect', 'oval'][h % 3];
+  const ink = PP_INKS[h % PP_INKS.length], rot = ((ppHash(s.key) >> 4) % 23) - 11;
+  const label = s.cities.length ? s.cities.map(ppCityName).join(', ') + ', ' + name : name;
+  let body;
+  if (s.cities.length) {
+    // up to two cities on the stamp, the rest as "+N"; the album lists them all
+    const shown = s.cities.slice(0, 2).map(ppCityName).join(' · '), more = s.cities.length - 2;
+    const size = shown.length > 18 ? ' xs' : shown.length > 13 ? ' sm' : '';
+    body = `<span class="st-city${size}">${ppEsc(shown)}</span>${more > 0 ? `<span class="st-more">+${more}</span>` : ''}<span class="st-country">${ppEsc(name)}</span>`;
+  } else {
+    const size = name.length > 14 ? ' xs' : name.length > 8 ? ' sm' : '';
+    body = `<span class="st-name${size}">${ppEsc(name)}</span>`;
+  }
+  return `<button type="button" class="pp-stamp ${shape}${ghost ? ' ghost' : ''}" data-k="${ppEsc(s.key)}" style="--ink:${ink};--rot:${rot}deg"${ghost ? ' tabindex="-1" aria-disabled="true"' : ''} aria-label="${ppEsc(label)}">
+      <span class="st-top">${ghost ? TC_I18N.t('dash.pp_upcoming') : '✈ ' + TC_I18N.t('dash.pp_entry')}</span>
+      ${body}
+      <span class="st-date">${ppDate(s.date) || '&nbsp;'}</span>
+    </button>`;
+}
+function ppCoverHtml() {
+  return `<div class="pp-cover-in">
+      <div class="pp-brand pp-foil">THE TRAVEL CHAPTER</div>
+      <svg class="pp-emblem" viewBox="0 0 100 100" fill="none" stroke="#e2b551" stroke-width="2.2" aria-hidden="true">
+        <circle cx="50" cy="50" r="34"/><ellipse cx="50" cy="50" rx="14" ry="34"/><path d="M16 50h68M21 33h58M21 67h58"/>
+        <circle cx="50" cy="50" r="44" stroke-width="1" stroke-dasharray="2 3"/>
+        <path d="M74 20l9-4-3 9-7 2-10 10-3-2 7-11z" fill="#e2b551" stroke="none"/>
+      </svg>
+      <div>
+        <div class="pp-word pp-foil">${ppEsc(TC_I18N.t('dash.pp_cover'))}</div>
+        <div class="pp-sub pp-foil">${ppEsc(TC_I18N.t('dash.pp_cover_sub'))}</div>
+        <div class="pp-chip"></div>
+      </div>
+      <div class="pp-tap">${ppEsc(TC_I18N.t('dash.pp_open_hint'))} ›</div>
+    </div>`;
+}
+function ppDataHtml(nCountries) {
+  const first = profile?.first_name || '', last = profile?.last_name || '';
+  const initials = ((first[0] || '') + (last[0] || '')).toUpperCase() || '✈';
+  const no = 'TC' + String(profile?.referral_code || currentUser?.id || '').replace(/[^a-z0-9]/gi, '').slice(0, 7).toUpperCase();
+  const since = profile?.created_at || currentUser?.created_at;
+  const mrzName = s => s.toUpperCase().normalize('NFKD').replace(/[^A-Z ]/g, '').trim().replace(/\s+/g, '<');
+  const pad = s => (s + '<'.repeat(30)).slice(0, 30);
+  const mrz1 = pad(`P<TTC${mrzName(last) || 'MEMBER'}<<${mrzName(first)}`);
+  const mrz2 = pad(`${no}<MYS<${String(nCountries).padStart(3, '0')}<TTC`);
+  return `<div class="pp-paper">
+      <div class="pp-ph"><span>${ppEsc(TC_I18N.t('dash.pp_data_title'))}</span><span>P · TTC</span></div>
+      <div class="pp-data">
+        <div class="pp-photo">${ppEsc(initials)}</div>
+        <div class="pp-fields">
+          <div class="pp-f"><small>${ppEsc(TC_I18N.t('dash.pp_surname'))}</small><b>${ppEsc(last || '—')}</b></div>
+          <div class="pp-f"><small>${ppEsc(TC_I18N.t('dash.pp_given'))}</small><b>${ppEsc(first || '—')}</b></div>
+          <div class="pp-f"><small>${ppEsc(TC_I18N.t('dash.pp_no'))}</small><b>${ppEsc(no)}</b></div>
+          <div class="pp-f"><small>${ppEsc(TC_I18N.t('dash.pp_since'))}</small><b>${since ? ppDate(since) : '—'}</b></div>
+          <div class="pp-f"><small>${ppEsc(TC_I18N.t('dash.pp_countries'))}</small><b>${nCountries}</b></div>
+        </div>
+      </div>
+      <div class="pp-sig">${ppEsc([first, last].filter(Boolean).join(' '))}</div>
+      <div class="pp-mrz">${ppEsc(mrz1)}<br>${ppEsc(mrz2)}</div>
+    </div>`;
+}
+function ppVisaHtml(chunk, pageNo, empty) {
+  const slots = chunk.map(([s, ghost]) => `<div class="pp-slot"><div class="pp-stw">${stampHtml(s, ghost)}${!ghost && ppPhotoCount(s) ? `<span class="pp-photos">📷 ${ppPhotoCount(s)}</span>` : ''}</div>${ghost ? '' : `<span class="pp-view" data-k="${ppEsc(s.key)}">${ppEsc(TC_I18N.t('dash.pp_view'))} ›</span>`}</div>`).join('');
+  return `<div class="pp-paper">
+      <div class="pp-ph"><span>${ppEsc(TC_I18N.t('dash.pp_visas'))}</span><span>${String(pageNo).padStart(2, '0')}</span></div>
+      <div class="pp-grid">${empty ? `<div class="pp-empty">${ppEsc(TC_I18N.t('dash.pp_empty'))}</div>` : slots}</div>
+      <div class="pp-pno">— ${pageNo} —</div>
+    </div>`;
+}
+function ppPhotoCount(s) { return stampAlbums(s).reduce((t, a) => t + a.photos.length, 0); }
+function ppBackHtml() {
+  return `<div class="pp-cover-in">
+      <div class="pp-brand pp-foil">THE TRAVEL CHAPTER</div>
+      <div class="pp-back-text">${ppEsc(TC_I18N.t('dash.pp_back_text'))}</div>
+      <div style="width:100%;display:flex;flex-direction:column;align-items:center;"><div class="pp-barcode"></div><div class="pp-site pp-foil">THETRAVELCHAPTER.MY</div></div>
+    </div>`;
+}
+
+function renderPassport() {
+  const book = document.getElementById('pp-book');
+  if (!book) return;
+  const { visited, upcoming } = passportStamps();
+  ppStamps = visited;
+
+  // Remember which stamps this member has already seen, so a new one gets a stamp-in + toast.
+  const seenKey = 'tc_pp_seen_v2_' + (currentUser?.id || ''); // v2: one entry per trip stamp
+  let seen = null;
+  try { seen = JSON.parse(localStorage.getItem(seenKey) || 'null'); } catch {}
+  const fresh = Array.isArray(seen) ? visited.filter(s => !seen.includes(s.key)) : [];
+  try { localStorage.setItem(seenKey, JSON.stringify(visited.map(s => s.key))); } catch {}
+  const nCountries = new Set(visited.map(s => s.code)).size;
+
+  const all = [...visited.map(s => [s, false]), ...upcoming.map(s => [s, true])];
+  const nVisa = Math.max(2, Math.ceil(all.length / PP_PER_PAGE));
+  const pages = [ppCoverHtml(), ppDataHtml(nCountries)];
+  for (let p = 0; p < nVisa; p++) pages.push(ppVisaHtml(all.slice(p * PP_PER_PAGE, (p + 1) * PP_PER_PAGE), p + 1, !all.length && p === 0));
+  pages.push(ppBackHtml());
+
+  book.classList.add('pp-instant');
+  book.innerHTML = pages.map((h, k) =>
+    `<div class="pp-page${k === 0 ? ' pp-cover' : k === pages.length - 1 ? ' pp-back' : ''}" style="z-index:${pages.length - k}">${h}</div>`).join('');
+  ppPage = Math.min(ppPage, pages.length - 1);
+  ppGo(ppPage);
+  requestAnimationFrame(() => requestAnimationFrame(() => book.classList.remove('pp-instant')));
+
+  const n = nCountries;
+  document.getElementById('pp-count').innerHTML = `<b>${n}</b><span class="lbl">${TC_I18N.t(n === 1 ? 'dash.pp_count_one' : 'dash.pp_count')}</span>`;
+  document.getElementById('pp-hint').textContent = n ? TC_I18N.t('dash.pp_album_hint') : '';
+
+  if (!book._wired) ppWire(book);
+
+  if (fresh.length) {
+    const where = s => (s.cities[0] ? ppCityName(s.cities[0]) + ', ' : '') + countryName(s.code);
+    showToast(TC_I18N.t('dash.pp_new', { name: fresh.map(where).join(' · ') }));
+    fresh.forEach(s => ppFreshPending.add(s.key));
+    const idx = all.findIndex(([s]) => s.key === fresh[0].key);
+    setTimeout(() => ppGo(2 + Math.floor(idx / PP_PER_PAGE)), 700);
+  }
+}
+
+// Turn to page `to`. Pages before it are flipped over; several pages turn one after another.
+function ppGo(to) {
+  const pages = [...document.querySelectorAll('#pp-book .pp-page')];
+  if (!pages.length) return;
+  to = Math.max(0, Math.min(pages.length - 1, to));
+  const from = ppPage; ppPage = to;
+  const changing = pages.map((p, k) => k).filter(k => (k < to) !== (k < from));
+  if (to < from) changing.reverse();
+  pages.forEach((p, k) => {
+    const i = changing.indexOf(k);
+    p.style.transitionDelay = i > 0 ? (i * 0.15) + 's' : '';
+    p.classList.toggle('turned', k < to);
+    p.setAttribute('aria-hidden', k === to ? 'false' : 'true');
+  });
+  const last = pages.length - 1;
+  document.getElementById('pp-prev').disabled = to === 0;
+  document.getElementById('pp-next').disabled = to === last;
+  document.getElementById('pp-pos').textContent = to === 0 ? TC_I18N.t('dash.pp_cover_label')
+    : to === last ? TC_I18N.t('dash.pp_back_label')
+    : TC_I18N.t('dash.pp_page', { n: to, total: last - 1 });
+  // New stamps on the page now showing get stamped in once the page has turned.
+  const freshHere = [...pages[to].querySelectorAll('.pp-stamp')].filter(st => ppFreshPending.has(st.dataset.k));
+  if (freshHere.length) setTimeout(() => freshHere.forEach((st, i) => {
+    ppFreshPending.delete(st.dataset.k);
+    setTimeout(() => st.classList.add('fresh'), i * 250);
+  }), changing.length * 150 + 750);
+}
+function ppWire(book) {
+  book._wired = true;
+  let x0 = null, swiped = false;
+  book.addEventListener('pointerdown', e => { x0 = e.clientX; swiped = false; });
+  book.addEventListener('pointerup', e => {
+    if (x0 == null) return;
+    const dx = e.clientX - x0; x0 = null;
+    if (Math.abs(dx) > 40) { swiped = true; ppGo(ppPage + (dx < 0 ? 1 : -1)); }
+  });
+  book.addEventListener('click', e => {
+    if (swiped) { swiped = false; return; }
+    const st = e.target.closest('.pp-stamp, .pp-view');
+    if (st) { if (!st.classList.contains('ghost')) openAlbum(st.dataset.k); return; }
+    const last = book.querySelectorAll('.pp-page').length - 1;
+    if (ppPage === last) return ppGo(0); // close the passport
+    const r = book.getBoundingClientRect();
+    ppGo(ppPage + (ppPage > 0 && e.clientX - r.left < r.width * 0.35 ? -1 : 1));
+  });
+  book.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') { e.preventDefault(); ppGo(ppPage + 1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); ppGo(ppPage - 1); }
+  });
+  document.getElementById('pp-prev').addEventListener('click', () => ppGo(ppPage - 1));
+  document.getElementById('pp-next').addEventListener('click', () => ppGo(ppPage + 1));
+
+  const modal = document.getElementById('album-modal');
+  document.getElementById('album-close').addEventListener('click', () => modal.classList.remove('open'));
+  modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('open'); });
+  document.getElementById('album-body').addEventListener('click', e => {
+    const ph = e.target.closest('.album-ph'); if (ph) ppLightbox(+ph.dataset.i);
+  });
+  const lb = document.getElementById('pp-lb');
+  lb.addEventListener('click', e => {
+    if (e.target.closest('.lb-prev')) return ppLightbox(lbIndex - 1);
+    if (e.target.closest('.lb-next')) return ppLightbox(lbIndex + 1);
+    if (e.target === lb || e.target.closest('.lb-x')) lb.classList.remove('open');
+  });
+  document.addEventListener('keydown', e => {
+    if (lb.classList.contains('open')) {
+      if (e.key === 'Escape') lb.classList.remove('open');
+      if (e.key === 'ArrowRight') ppLightbox(lbIndex + 1);
+      if (e.key === 'ArrowLeft') ppLightbox(lbIndex - 1);
+    } else if (e.key === 'Escape') modal.classList.remove('open');
+  });
+}
+
+let lbPhotos = [], lbIndex = 0;
+function openAlbum(key) {
+  const s = ppStamps.find(x => x.key === key); if (!s) return;
+  const albums = stampAlbums(s);
+  lbPhotos = [];
+  document.getElementById('album-stamp').innerHTML = stampHtml(s, false);
+  document.getElementById('album-title').textContent = countryName(s.code);
+  const total = albums.reduce((t, a) => t + a.photos.length, 0);
+  document.getElementById('album-sub').innerHTML = [
+    s.cities.length ? `<span class="album-cities">${ppEsc(s.cities.map(ppCityName).join(' · '))}</span>` : '',
+    ppEsc([ppDate(s.date), total ? TC_I18N.t('dash.pp_photos', { n: total }) : ''].filter(Boolean).join(' · ')),
+  ].filter(Boolean).join('<br>');
+  document.getElementById('album-body').innerHTML = albums.map(a => {
+    const grid = a.photos.map(p => {
+      const i = lbPhotos.push({ ...p, trip: a.title }) - 1;
+      return `<button type="button" class="album-ph" data-i="${i}"><img src="${ppEsc(p.thumb || p.url)}" alt="${ppEsc(p.caption || a.title)}" loading="lazy"></button>`;
+    }).join('');
+    return `<section class="album-trip">
+        <div class="album-trip-head"><b>${ppEsc(a.title)}</b><span>${ppDate(a.date)}</span></div>
+        ${grid ? `<div class="album-grid">${grid}</div>` : `<div class="album-empty">📷 ${ppEsc(TC_I18N.t('dash.pp_album_empty'))}</div>`}
+      </section>`;
+  }).join('');
+  document.getElementById('album-modal').classList.add('open');
+}
+function ppLightbox(i) {
+  if (!lbPhotos.length) return;
+  lbIndex = (i + lbPhotos.length) % lbPhotos.length;
+  const p = lbPhotos[lbIndex], lb = document.getElementById('pp-lb');
+  lb.querySelector('img').src = p.url;
+  lb.querySelector('.pp-lb-cap').textContent = `${p.caption || p.trip} · ${lbIndex + 1} / ${lbPhotos.length}`;
+  lb.classList.add('open');
 }
 
 // ── DAILY CHECK-IN ──────────────────────────────────────────

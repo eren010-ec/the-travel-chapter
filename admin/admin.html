@@ -166,6 +166,22 @@ tr:hover td { background:var(--cream); }
 .tm-group-head { margin-top:10px; padding-top:14px; border-top:1px solid var(--border); font-size:0.92rem; font-weight:600; color:var(--navy); display:block; }
 .tm-group-head span { font-size:0.72rem; font-weight:400; color:var(--smoke); }
 #trip-modal .modal { max-width:760px; }
+#album-modal .modal { max-width:880px; }
+.al-drop { display:flex; flex-direction:column; align-items:center; gap:4px; padding:22px 16px; border:2px dashed var(--border); border-radius:12px; background:var(--cream); cursor:pointer; text-align:center; text-transform:none; letter-spacing:0; transition:border-color .2s, background .2s; }
+.al-drop b { font-size:0.9rem; color:var(--navy); }
+.al-drop span { font-size:0.75rem; color:var(--smoke); }
+.al-drop.over { border-color:var(--gold); background:#eef5ff; }
+.al-drop.busy { opacity:0.55; pointer-events:none; }
+.al-progress { min-height:18px; margin:10px 0 6px; font-size:0.78rem; color:var(--smoke); }
+.al-progress.err { color:var(--red); }
+.al-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:12px; }
+.al-item { display:flex; flex-direction:column; gap:6px; padding:6px; border:1px solid var(--border); border-radius:10px; background:#fff; }
+.al-img { display:block; aspect-ratio:4/3; border-radius:7px; background:var(--cream2) center/cover no-repeat; cursor:zoom-in; }
+.al-cap { padding:6px 8px !important; font-size:0.75rem !important; }
+.al-acts { display:flex; gap:4px; }
+.al-acts .btn-danger { margin-left:auto; }
+.al-acts button:disabled { opacity:0.35; cursor:default; }
+.al-none { grid-column:1/-1; padding:24px; text-align:center; font-size:0.82rem; color:var(--smoke); }
 @media(max-width:640px) { .tm-row.hotel { grid-template-columns:56px 1fr auto; } .tm-row.hotel .hl-hotel, .tm-row.hotel .hl-stars { grid-column:2; } }
 label { font-size:0.67rem; font-weight:500; letter-spacing:0.12em; text-transform:uppercase; color:var(--smoke); }
 input[type=text],input[type=number],input[type=date],input[type=email],input[type=tel],select,textarea {
@@ -295,6 +311,9 @@ textarea { resize:vertical; min-height:70px; }
     </button>
     <button class="nav-item" data-page="trips">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg>Trips
+    </button>
+    <button class="nav-item" data-page="albums">
+      <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Trip Albums
     </button>
     <button class="nav-item" data-page="products">
       <svg viewBox="0 0 24 24"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>Products
@@ -467,6 +486,31 @@ textarea { resize:vertical; min-height:70px; }
   </div>
 
   <!-- PRODUCTS -->
+  <div class="page" id="page-albums">
+    <div class="page-header">
+      <div><h1>Trip Albums</h1><p>Photos members see when they tap a country stamp in their Travel Passport. One album per departure, shared by everyone on it.</p></div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Departures</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input type="text" id="albums-search" class="filter-select" placeholder="Search trip…" style="min-width:180px;">
+          <select id="albums-when" class="filter-select">
+            <option value="past">Past departures</option>
+            <option value="upcoming">Upcoming</option>
+            <option value="all">All</option>
+          </select>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Trip</th><th>Departure</th><th>Travellers</th><th>Photos</th><th>Album</th></tr></thead>
+          <tbody id="albums-body"><tr><td colspan="5" class="loading">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
   <div class="page" id="page-products">
     <div class="page-header">
       <div><h1>Products</h1><p>Catalogue shown to members in the Rewards Store — points cost and/or MYR price.</p></div>
@@ -869,6 +913,21 @@ textarea { resize:vertical; min-height:70px; }
 <!-- ═══════════════════════════════════════════════
      TRIP MODAL
 ════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="album-modal">
+  <div class="modal">
+    <h2 id="al-title">Album</h2>
+    <div class="modal-sub" id="al-sub"></div>
+    <label class="al-drop" id="al-drop">
+      <input type="file" id="al-files" accept="image/jpeg,image/png,image/webp" multiple hidden>
+      <b>+ Add photos</b>
+      <span>Click to choose, or drop photos here. JPG / PNG / WebP — resized to 2000px before upload.</span>
+    </label>
+    <div class="al-progress" id="al-progress"></div>
+    <div class="al-grid" id="al-grid"></div>
+    <div class="modal-actions"><button class="btn btn-ghost" onclick="closeModal('album-modal')">Done</button></div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="trip-modal">
   <div class="modal">
     <h2 id="trip-modal-title">New Trip</h2>
@@ -1449,11 +1508,11 @@ async function init() {
     document.getElementById('nav-revenue')?.remove();
   }
   document.getElementById('admin-email').textContent = session.user.email;
-  const loaders = [loadBookings(), loadTrips(), loadMembers(), loadVouchers(), loadReferralPromotions(), loadReferrals(), loadLuckyDraws(), loadProducts(), loadProductRequests(), loadMessages(), loadCheckinRewards(), loadDrawPrizes(), loadDrawTickets()];
+  const loaders = [loadBookings(), loadTrips(), loadMembers(), loadVouchers(), loadReferralPromotions(), loadReferrals(), loadLuckyDraws(), loadProducts(), loadProductRequests(), loadMessages(), loadCheckinRewards(), loadDrawPrizes(), loadDrawTickets(), loadTripPhotos()];
   if (currentUserIsAdmin) loaders.push(loadTripCosts(), loadRevenue());
   await Promise.all(loaders);
   renderDashboard(); renderMembersTable(); renderAdminsTable(); renderBookingsTable(); renderTripsTable(); renderVouchersTable();
-  renderProductsTable(); renderProductRequestsTable(); renderCheckinRewardsTable(); renderDrawPrizesTable(); renderDrawTicketsTable(); renderMessagesTable();
+  renderAlbumsTable(); renderProductsTable(); renderProductRequestsTable(); renderCheckinRewardsTable(); renderDrawPrizesTable(); renderDrawTicketsTable(); renderMessagesTable();
   renderReferralsPage(); renderLuckyDrawsPage();
   if (currentUserIsAdmin) renderRevenuePage();
   refreshNotifications();
@@ -1464,7 +1523,7 @@ async function loadBookings() {
   const [{ data }, { data: extra }] = await Promise.all([
     sb.rpc('get_admin_bookings').order('booked_at', { ascending: false }),
     // get_admin_bookings predates the package/time columns — merge them in
-    sb.from('bookings').select('id, package_label, package_days, departure_time, deposit_amount, balance_due_date, deposit_paid_at, balance_paid_at'),
+    sb.from('bookings').select('id, trip_id, package_label, package_days, departure_time, deposit_amount, balance_due_date, deposit_paid_at, balance_paid_at'),
   ]);
   const byId = Object.fromEntries((extra || []).map(x => [x.id, x]));
   allBookings = (data || []).map(b => ({ ...byId[b.id], ...b }));
@@ -4103,6 +4162,189 @@ function showToast(msg, err) {
   clearTimeout(tt);
   tt=setTimeout(()=>t.classList.remove('show'),3500);
 }
+
+// ── TRIP ALBUMS (Travel Passport photos) ───────────────────
+// One shared album per departure (trip + departure date). Members on that departure
+// (confirmed/completed booking) see it when they tap the country stamp in their passport.
+// Files go to the private `trip-photos` bucket, resized in the browser: full ≤2000px + thumb ≤480px.
+let allTripPhotos = [], currentAlbum = null;
+const albumUrlCache = {};
+const albumDate = d => String(d || '').slice(0, 10);
+async function loadTripPhotos() {
+  const { data, error } = await sb.from('trip_photos').select('*')
+    .order('sort_order', { ascending: true }).order('created_at', { ascending: true });
+  allTripPhotos = error ? [] : (data || []); // table missing until migration 20261130140000 is applied
+}
+function albumPhotos(d) {
+  return allTripPhotos.filter(p => p.trip_id === d.trip_id && albumDate(p.departure_date) === d.date)
+    .sort((a, b) => (a.sort_order - b.sort_order) || String(a.created_at).localeCompare(String(b.created_at)));
+}
+function albumDepartures() {
+  const m = new Map();
+  const get = (trip_id, date) => {
+    const key = trip_id + '|' + date;
+    if (!m.has(key)) m.set(key, { key, trip_id, date, title: allTrips.find(t => t.id === trip_id)?.title || '—', members: [] });
+    return m.get(key);
+  };
+  for (const b of allBookings) {
+    if (!['confirmed', 'completed'].includes(b.status) || !b.trip_id || !b.departure_date) continue;
+    const d = get(b.trip_id, albumDate(b.departure_date));
+    if (b.trip_title) d.title = b.trip_title;
+    d.members.push([b.first_name, b.last_name].filter(Boolean).join(' ') || b.member_email || 'Member');
+  }
+  // Keep albums whose bookings were since removed — their photos must stay reachable.
+  allTripPhotos.forEach(p => get(p.trip_id, albumDate(p.departure_date)));
+  return [...m.values()].map(d => ({ ...d, photos: albumPhotos(d).length }));
+}
+function renderAlbumsTable() {
+  const body = document.getElementById('albums-body'); if (!body) return;
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' });
+  const when = document.getElementById('albums-when').value;
+  const q = document.getElementById('albums-search').value.trim().toLowerCase();
+  const rows = albumDepartures()
+    .filter(d => when === 'all' || (when === 'past' ? d.date <= today : d.date > today))
+    .filter(d => !q || d.title.toLowerCase().includes(q))
+    .sort((a, b) => when === 'upcoming' ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date));
+  body.innerHTML = rows.length ? rows.map(d => `<tr>
+      <td><strong>${escapeHtml(d.title)}</strong></td>
+      <td>${fmtDate(d.date)}</td>
+      <td title="${escapeHtml(d.members.join(', '))}">${d.members.length ? `${d.members.length} member${d.members.length > 1 ? 's' : ''}` : '<span style="color:var(--smoke)">—</span>'}</td>
+      <td>${d.photos ? `<span class="pill pill-active">${d.photos} photo${d.photos > 1 ? 's' : ''}</span>` : '<span style="color:var(--smoke)">No photos</span>'}</td>
+      <td><button class="btn ${d.photos ? 'btn-ghost' : 'btn-primary'} btn-sm" onclick="openAlbumModal('${d.key}')">${d.photos ? 'Open Album' : '+ Add Photos'}</button></td>
+    </tr>`).join('')
+    : `<tr><td colspan="5" class="empty">${when === 'upcoming' ? 'No upcoming departures with confirmed bookings.' : 'No departures with confirmed or completed bookings yet.'}</td></tr>`;
+}
+async function albumSignedUrls(paths) {
+  const need = [...new Set(paths.filter(p => p && !albumUrlCache[p]))];
+  if (need.length) {
+    const { data } = await sb.storage.from('trip-photos').createSignedUrls(need, 60 * 60 * 6);
+    (data || []).forEach(s => { if (s.signedUrl) albumUrlCache[s.path] = s.signedUrl; });
+  }
+}
+function openAlbumModal(key) {
+  const d = albumDepartures().find(x => x.key === key); if (!d) return;
+  currentAlbum = d;
+  document.getElementById('al-title').textContent = `${d.title} · ${fmtDate(d.date)}`;
+  document.getElementById('al-sub').textContent = d.members.length
+    ? `Shared with ${d.members.length} member${d.members.length > 1 ? 's' : ''} on this departure: ${d.members.join(', ')}`
+    : 'No confirmed or completed bookings on this departure right now — members will see these photos once they have one.';
+  document.getElementById('al-progress').textContent = '';
+  renderAlbumGrid();
+  openModal('album-modal');
+}
+async function renderAlbumGrid() {
+  const grid = document.getElementById('al-grid'), d = currentAlbum; if (!d) return;
+  const photos = albumPhotos(d);
+  await albumSignedUrls(photos.map(p => p.thumb_path || p.path));
+  grid.innerHTML = photos.length ? photos.map((p, i) => `<div class="al-item" data-id="${p.id}">
+      <a class="al-img" href="#" data-act="view" style="background-image:url('${escapeHtml(albumUrlCache[p.thumb_path || p.path] || '')}')"></a>
+      <input type="text" class="al-cap" data-act="cap" value="${escapeHtml(p.caption || '')}" placeholder="Caption (optional)" maxlength="120">
+      <div class="al-acts">
+        <button class="btn btn-ghost btn-sm" data-act="left" ${i === 0 ? 'disabled' : ''} title="Move earlier">◀</button>
+        <button class="btn btn-ghost btn-sm" data-act="right" ${i === photos.length - 1 ? 'disabled' : ''} title="Move later">▶</button>
+        <button class="btn btn-danger btn-sm" data-act="del">Delete</button>
+      </div>
+    </div>`).join('')
+    : '<div class="al-none">No photos yet — add some above.</div>';
+}
+// Decode once, draw two JPEGs: full (≤2000px) and thumbnail (≤480px).
+async function albumVariants(file) {
+  let src;
+  try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch {
+    src = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('unsupported image — use JPG, PNG or WebP')); im.src = URL.createObjectURL(file); });
+  }
+  const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight;
+  const draw = (max, q) => new Promise((res, rej) => {
+    const s = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas');
+    c.width = Math.round(w * s); c.height = Math.round(h * s);
+    c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+    c.toBlob(b => b ? res(b) : rej(new Error('could not encode image')), 'image/jpeg', q);
+  });
+  return Promise.all([draw(2000, 0.85), draw(480, 0.8)]);
+}
+async function uploadAlbumFiles(files) {
+  const d = currentAlbum; if (!d) return;
+  files = [...files].filter(f => f.type.startsWith('image/') || /\.(jpe?g|png|webp)$/i.test(f.name));
+  if (!files.length) return;
+  const prog = document.getElementById('al-progress'), drop = document.getElementById('al-drop');
+  drop.classList.add('busy');
+  const failed = [];
+  let order = albumPhotos(d).reduce((m, p) => Math.max(m, p.sort_order || 0), 0);
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    prog.textContent = `Uploading ${i + 1} of ${files.length}… (${f.name})`;
+    try {
+      const [full, thumb] = await albumVariants(f);
+      const id = crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2);
+      const base = `${d.trip_id}/${d.date}/${id}`, bucket = sb.storage.from('trip-photos');
+      let r = await bucket.upload(base + '.jpg', full, { contentType: 'image/jpeg' }); if (r.error) throw r.error;
+      r = await bucket.upload(base + '_t.jpg', thumb, { contentType: 'image/jpeg' }); if (r.error) throw r.error;
+      const { data, error } = await sb.from('trip_photos').insert({
+        trip_id: d.trip_id, departure_date: d.date, path: base + '.jpg', thumb_path: base + '_t.jpg', sort_order: ++order,
+      }).select().single();
+      if (error) { await bucket.remove([base + '.jpg', base + '_t.jpg']); throw error; }
+      allTripPhotos.push(data);
+      if (i % 3 === 2) renderAlbumGrid();
+    } catch (e) { failed.push(`${f.name}: ${e.message || e}`); }
+  }
+  drop.classList.remove('busy');
+  document.getElementById('al-files').value = '';
+  const ok = files.length - failed.length;
+  prog.textContent = failed.length ? `Uploaded ${ok} of ${files.length}. Failed — ${failed.join('; ')}` : `Uploaded ${ok} photo${ok > 1 ? 's' : ''} ✓`;
+  prog.classList.toggle('err', failed.length > 0);
+  await renderAlbumGrid(); renderAlbumsTable();
+  if (ok) showToast(`${ok} photo${ok > 1 ? 's' : ''} added ✓`);
+}
+async function albumGridAction(e) {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const item = el.closest('.al-item'), p = allTripPhotos.find(x => x.id === item?.dataset.id); if (!p) return;
+  const act = el.dataset.act;
+  if (act === 'cap') return; // saved on change
+  e.preventDefault();
+  if (act === 'view') {
+    await albumSignedUrls([p.path]);
+    if (albumUrlCache[p.path]) window.open(albumUrlCache[p.path], '_blank', 'noopener');
+  } else if (act === 'del') {
+    if (!confirm('Delete this photo from the album? Members will no longer see it.')) return;
+    const { error } = await sb.from('trip_photos').delete().eq('id', p.id);
+    if (error) return showToast('Error: ' + error.message, true);
+    await sb.storage.from('trip-photos').remove([p.path, p.thumb_path].filter(Boolean));
+    allTripPhotos = allTripPhotos.filter(x => x.id !== p.id);
+    renderAlbumGrid(); renderAlbumsTable(); showToast('Photo deleted.');
+  } else if (act === 'left' || act === 'right') {
+    const list = albumPhotos(currentAlbum), i = list.indexOf(p), j = act === 'left' ? i - 1 : i + 1;
+    if (j < 0 || j >= list.length) return;
+    [list[i], list[j]] = [list[j], list[i]];
+    // renumber the whole album so ties/gaps can't make the order ambiguous
+    const changed = list.map((x, k) => ({ x, k: k + 1 })).filter(({ x, k }) => x.sort_order !== k);
+    changed.forEach(({ x, k }) => { x.sort_order = k; });
+    renderAlbumGrid();
+    const res = await Promise.all(changed.map(({ x, k }) => sb.from('trip_photos').update({ sort_order: k }).eq('id', x.id)));
+    if (res.some(r => r.error)) showToast('Could not save the new order — please reload.', true);
+  }
+}
+async function albumCaptionChange(e) {
+  const el = e.target.closest('.al-cap'); if (!el) return;
+  const p = allTripPhotos.find(x => x.id === el.closest('.al-item').dataset.id); if (!p) return;
+  const caption = el.value.trim() || null;
+  const { error } = await sb.from('trip_photos').update({ caption }).eq('id', p.id);
+  if (error) return showToast('Error: ' + error.message, true);
+  p.caption = caption; showToast('Caption saved ✓');
+}
+function initAlbumsPage() {
+  document.getElementById('albums-when').addEventListener('change', renderAlbumsTable);
+  document.getElementById('albums-search').addEventListener('input', renderAlbumsTable);
+  document.getElementById('al-files').addEventListener('change', e => uploadAlbumFiles(e.target.files));
+  const drop = document.getElementById('al-drop');
+  ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', e => uploadAlbumFiles(e.dataTransfer.files));
+  const grid = document.getElementById('al-grid');
+  grid.addEventListener('click', albumGridAction);
+  grid.addEventListener('change', albumCaptionChange);
+}
+initAlbumsPage();
 
 init();
 

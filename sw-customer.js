@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tc-customer-v15';
+const CACHE_NAME = 'tc-customer-v16';
 const APP_SHELL = [
   'index.html',
   'trips.html',
@@ -14,7 +14,8 @@ const APP_SHELL = [
   'icons/icon-customer-512.png',
   'img/logo-emblem.png',
   'theme.css',
-  'collections.js'
+  'collections.js',
+  'trip-countries.js'
 ];
 
 self.addEventListener('install', (event) => {

@@ -326,6 +326,8 @@ body { font-family:'Nunito',sans-serif; background:var(--cream); color:var(--tex
 .voucher-right { display:flex; align-items:center; gap:10px; }
 .btn-copy-voucher { padding:7px 14px; border:1px solid var(--border); border-radius:8px; background:var(--white); color:var(--smoke); font-family:'Nunito',sans-serif; font-size:0.74rem; cursor:pointer; transition:all 0.2s; white-space:nowrap; }
 .btn-copy-voucher:hover { color:var(--navy); border-color:var(--navy); }
+.btn-claim-gift { text-decoration:none; background:var(--navy); color:#fff; border-color:var(--navy); }
+.btn-claim-gift:hover { color:#fff; opacity:0.9; }
 @media(max-width:600px){ .voucher-row{ grid-template-columns:1fr; } .voucher-right{ justify-content:space-between; } }
 
 /* ── TRIP CARDS ── */
@@ -938,6 +940,19 @@ async function loadVouchers() {
     .eq('member_id', currentUser.id)
     .order('created_at', { ascending: false });
   vouchers = data || [];
+  if (!contactPhone && vouchers.some(v => v.product_name)) {
+    const { data: c } = await sb.from('cms_content').select('content').eq('section', 'contact').maybeSingle();
+    contactPhone = (c && c.content && c.content.phone) || '';
+  }
+}
+// Gift vouchers (3x3 lucky-draw products) are claimed by contacting us — WhatsApp the CMS phone.
+let contactPhone = '';
+function giftClaimHref(v) {
+  let d = String(contactPhone || '').replace(/\D/g, '');
+  if (!d) return 'contact.html';
+  if (d.startsWith('0')) d = '6' + d;   // local MY number -> 60…
+  const msg = TC_I18N.t('dash.voucher_claim_msg', { gift: v.product_name, code: v.code });
+  return 'https://wa.me/' + d + '?text=' + encodeURIComponent(msg);
 }
 // Unplayed, unexpired lucky-draw vouchers, soonest-expiring first (no expiry last).
 async function loadDrawTickets() {
@@ -1770,10 +1785,12 @@ function renderVouchers() {
       <div>
         <div class="voucher-amount">${amount}</div>
         <div class="voucher-meta">${expiry}${v.note ? ' · ' + v.note : ''}</div>
+        ${v.product_name && st === 'active' ? `<div class="voucher-meta" style="color:var(--navy);">${TC_I18N.t('dash.voucher_claim_hint')}</div>` : ''}
       </div>
       <div class="voucher-right">
         <span class="status-pill status-${VOUCHER_PILL[st]}">${TC_I18N.t('status.' + st)}</span>
-        ${st === 'active' ? `<button class="btn-copy-voucher" data-copy-voucher="${v.code}">${TC_I18N.t('dash.vouchers_copy')}</button>` : ''}
+        ${st === 'active' && v.product_name ? `<a class="btn-copy-voucher btn-claim-gift" href="${giftClaimHref(v)}" target="_blank" rel="noopener">${TC_I18N.t('dash.voucher_claim')}</a>`
+          : st === 'active' ? `<button class="btn-copy-voucher" data-copy-voucher="${v.code}">${TC_I18N.t('dash.vouchers_copy')}</button>` : ''}
       </div>
     </div>`;
   }).join('');

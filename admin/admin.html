@@ -258,6 +258,44 @@ textarea { resize:vertical; min-height:70px; }
 }
 
 
+/* ── DASHBOARD ── */
+.dash-recent-list { display:none; }
+@media(max-width:768px) {
+  #page-dashboard.active { display:flex; flex-direction:column; }
+  #page-dashboard .page-header { order:0; margin-bottom:14px; }
+  #page-dashboard .page-header h1 { font-size:1.45rem; }
+  #page-dashboard .page-header p { font-size:0.72rem; }
+  #dash-stats { order:1; grid-template-columns:1fr 1fr !important; gap:8px; margin-bottom:14px; }
+  #dash-stats .stat-card { padding:11px 12px; border-radius:10px; }
+  #dash-stats .stat-val { font-size:1.3rem; }
+  #dash-stats .stat-lbl { font-size:0.56rem; letter-spacing:0.07em; margin-top:4px; }
+  #dash-stats .stat-sub { font-size:0.6rem !important; }
+  #dash-stats .sc-pending  { order:1; } #dash-stats .sc-msgs { order:2; }
+  #dash-stats .sc-members  { order:3; } #dash-stats .sc-bookings { order:4; }
+  #dash-stats .sc-revenue  { order:5; } #dash-stats .sc-deposits { order:6; }
+  #dash-stats .sc-alert { border-color:rgba(184,149,90,0.55); background:#fffaf1; }
+  #dash-stats .sc-alert .stat-val { color:var(--gold); }
+  #page-dashboard .dash-recent { order:2; margin-top:0 !important; margin-bottom:14px; }
+  #page-dashboard .dash-charts { order:3; grid-template-columns:1fr !important; gap:0 !important; }
+  #page-dashboard .card { padding:14px; border-radius:12px; margin-bottom:12px; }
+  #page-dashboard .card-header { margin-bottom:10px; }
+  #page-dashboard .card-title { font-size:0.6rem; }
+  #page-dashboard .mini-bar-wrap { gap:7px; }
+  #page-dashboard .mini-bar-row { grid-template-columns:84px 1fr 48px; gap:8px; font-size:0.68rem; }
+  #page-dashboard .mini-bar-val { font-size:0.66rem; }
+  .dash-recent-tbl { display:none; }
+  .dash-recent-list { display:flex; flex-direction:column; }
+  .drl-item { padding:10px 0; border-bottom:1px solid rgba(229,221,208,0.6); }
+  .drl-item:first-child { padding-top:0; } .drl-item:last-child { border-bottom:none; padding-bottom:0; }
+  .drl-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .drl-name { font-size:0.8rem; font-weight:500; color:var(--navy); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .drl-top .pill { font-size:0.54rem; padding:2px 7px; }
+  .drl-trip { font-size:0.72rem; color:var(--smoke); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .drl-meta { display:flex; justify-content:space-between; font-size:0.7rem; color:var(--text); margin-top:3px; }
+  .drl-amt { color:var(--gold); font-weight:600; }
+  .drl-pay span { font-size:0.66rem !important; }
+}
+
 /* ── NOTIFICATION BELL ── */
 .notif { position:fixed; top:16px; right:20px; z-index:400; }
 .notif-bell { position:relative; width:42px; height:42px; border-radius:50%; border:1px solid var(--border); background:var(--white); color:var(--navy); cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 12px rgba(26,31,46,0.1); transition:background 0.2s; }
@@ -374,13 +412,14 @@ textarea { resize:vertical; min-height:70px; }
   <div class="page active" id="page-dashboard">
     <div class="page-header"><div><h1>Dashboard</h1><p>Overview of The Travel Chapter operations.</p></div></div>
     <div class="stats-row" id="dash-stats"><div class="loading" style="grid-column:1/-1">Loading…</div></div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;" id="dash-charts-row">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;" id="dash-charts-row" class="dash-charts">
       <div class="card"><div class="card-header"><div class="card-title">Bookings by Status</div></div><div id="dash-status-chart"><div class="loading">Loading…</div></div></div>
       <div class="card" id="dash-revenue-card"><div class="card-header"><div class="card-title">Revenue by Trip</div></div><div id="dash-revenue-chart"><div class="loading">Loading…</div></div></div>
     </div>
-    <div class="card" style="margin-top:18px;">
+    <div class="card dash-recent" style="margin-top:18px;">
       <div class="card-header"><div class="card-title">Recent Bookings</div></div>
-      <div class="tbl-wrap"><table><thead><tr><th>Member</th><th>Trip</th><th>Departure</th><th>Total</th><th>Payment</th><th>Status</th></tr></thead><tbody id="dash-recent-body"><tr><td colspan="6" class="loading">Loading…</td></tr></tbody></table></div>
+      <div class="dash-recent-list" id="dash-recent-list"></div>
+      <div class="tbl-wrap dash-recent-tbl"><table><thead><tr><th>Member</th><th>Trip</th><th>Departure</th><th>Total</th><th>Payment</th><th>Status</th></tr></thead><tbody id="dash-recent-body"><tr><td colspan="6" class="loading">Loading…</td></tr></tbody></table></div>
     </div>
   </div>
 
@@ -1614,12 +1653,12 @@ function renderDashboard() {
   const balOwed = withDep.filter(b=>!b.balance_paid_at).reduce((s,b)=>s+Math.max(0,Number(b.total_usd)-Number(b.deposit_amount)),0);
   document.getElementById('dash-stats').classList.toggle('cols-3', currentUserIsAdmin);  // admin: 6 cards = 2 rows of 3
   document.getElementById('dash-stats').innerHTML = `
-    <div class="stat-card"><div class="stat-val">${memberCount}</div><div class="stat-lbl">Total Members</div></div>
-    <div class="stat-card"><div class="stat-val">${allBookings.length}</div><div class="stat-lbl">Total Bookings</div></div>
-    ${currentUserIsAdmin ? `<div class="stat-card"><div class="stat-val">RM ${Math.round(totalRev).toLocaleString()}</div><div class="stat-lbl">Total Revenue</div></div>` : ''}
-    ${currentUserIsAdmin ? `<div class="stat-card"><div class="stat-val">RM ${Math.round(depTotal).toLocaleString()}</div><div class="stat-lbl">Deposits Received · ${withDep.length} booking${withDep.length===1?'':'s'}</div>${balOwed>0?`<div style="font-size:0.7rem;color:var(--smoke);margin-top:4px;">RM ${Math.round(balOwed).toLocaleString()} balance still to collect</div>`:''}</div>` : ''}
-    <div class="stat-card"><div class="stat-val">${pending}</div><div class="stat-lbl">Pending Review</div></div>
-    <div class="stat-card"><div class="stat-val">${allMessages.filter(m=>m.status==='new').length}</div><div class="stat-lbl">New Messages</div></div>`;
+    <div class="stat-card sc-members"><div class="stat-val">${memberCount}</div><div class="stat-lbl">Total Members</div></div>
+    <div class="stat-card sc-bookings"><div class="stat-val">${allBookings.length}</div><div class="stat-lbl">Total Bookings</div></div>
+    ${currentUserIsAdmin ? `<div class="stat-card sc-revenue"><div class="stat-val">RM ${Math.round(totalRev).toLocaleString()}</div><div class="stat-lbl">Total Revenue</div></div>` : ''}
+    ${currentUserIsAdmin ? `<div class="stat-card sc-deposits"><div class="stat-val">RM ${Math.round(depTotal).toLocaleString()}</div><div class="stat-lbl">Deposits Received · ${withDep.length} booking${withDep.length===1?'':'s'}</div>${balOwed>0?`<div class="stat-sub" style="font-size:0.7rem;color:var(--smoke);margin-top:4px;">RM ${Math.round(balOwed).toLocaleString()} balance still to collect</div>`:''}</div>` : ''}
+    <div class="stat-card sc-pending${pending?' sc-alert':''}"><div class="stat-val">${pending}</div><div class="stat-lbl">Pending Review</div></div>
+    <div class="stat-card sc-msgs${allMessages.some(m=>m.status==='new')?' sc-alert':''}"><div class="stat-val">${allMessages.filter(m=>m.status==='new').length}</div><div class="stat-lbl">New Messages</div></div>`;
 
   // Staff can't see revenue figures — hide the Revenue by Trip breakdown too
   const revenueCard = document.getElementById('dash-revenue-card');
@@ -1651,6 +1690,11 @@ function renderDashboard() {
       : '<div class="empty">No revenue data yet.</div>';
   }
 
+  document.getElementById('dash-recent-list').innerHTML = allBookings.slice(0,5).map(b=>`<div class="drl-item">
+    <div class="drl-top"><span class="drl-name">${escapeHtml(`${b.first_name||''} ${b.last_name||''}`.trim()||b.member_email||'—')}</span><span class="pill pill-${b.status}">${b.status}</span></div>
+    <div class="drl-trip">${escapeHtml(b.trip_title||'')}</div>
+    <div class="drl-meta"><span>${fmtDate(b.departure_date)}</span><span class="drl-amt">RM ${Number(b.total_usd).toLocaleString()}</span></div>
+    <div class="drl-pay">${paymentCell(b)}</div></div>`).join('') || '<div class="empty">No bookings yet.</div>';
   document.getElementById('dash-recent-body').innerHTML = allBookings.slice(0,5).map(b=>`<tr>
     <td>${b.first_name||''} ${b.last_name||''}<br><span style="font-size:0.7rem;color:var(--smoke);">${b.member_email||''}</span></td>
     <td>${b.trip_title}</td><td>${fmtDate(b.departure_date)}</td>

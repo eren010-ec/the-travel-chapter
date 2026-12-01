@@ -352,7 +352,7 @@
       'dash.vouchers_subtitle': "Mention your code to our team when booking — they'll apply the discount for you.",
       'dash.vouchers_none': "You don't have any vouchers yet.",
       'dash.vouchers_copy': 'Copy',
-      'dash.voucher_off_fixed': 'RM {v} off', 'dash.voucher_off_percent': '{v}% off',
+      'dash.voucher_off_fixed': 'RM {v} off', 'dash.voucher_gift': 'Free gift: {v}', 'dash.voucher_off_percent': '{v}% off',
       'dash.voucher_expires': 'Expires {date}', 'dash.voucher_no_expiry': 'No expiry',
     },
 
@@ -675,7 +675,7 @@
       'dash.vouchers_subtitle': '预订时向我们的团队提供您的代码 — 我们会为您扣除折扣。',
       'dash.vouchers_none': '您还没有优惠券。',
       'dash.vouchers_copy': '复制',
-      'dash.voucher_off_fixed': '减 RM {v}', 'dash.voucher_off_percent': '{v}% 折扣',
+      'dash.voucher_off_fixed': '减 RM {v}', 'dash.voucher_gift': '免费礼品：{v}', 'dash.voucher_off_percent': '{v}% 折扣',
       'dash.voucher_expires': '有效期至 {date}', 'dash.voucher_no_expiry': '无期限',
     },
 
@@ -997,7 +997,7 @@
       'dash.vouchers_subtitle': 'Beritahu kod anda kepada pasukan kami semasa menempah — mereka akan tolak diskaun untuk anda.',
       'dash.vouchers_none': 'Anda belum mempunyai sebarang baucar.',
       'dash.vouchers_copy': 'Salin',
-      'dash.voucher_off_fixed': 'Potongan RM {v}', 'dash.voucher_off_percent': 'Diskaun {v}%',
+      'dash.voucher_off_fixed': 'Potongan RM {v}', 'dash.voucher_gift': 'Hadiah percuma: {v}', 'dash.voucher_off_percent': 'Diskaun {v}%',
       'dash.voucher_expires': 'Tamat {date}', 'dash.voucher_no_expiry': 'Tiada tarikh tamat',
     },
   };

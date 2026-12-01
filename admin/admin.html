@@ -1541,8 +1541,13 @@ async function loadRevenue() {
   allRevenue = data || [];
 }
 async function loadVouchers() {
-  const { data } = await sb.rpc('get_admin_vouchers').order('created_at', { ascending: false });
-  allVouchers = data || [];
+  const [{ data }, { data: gifts }] = await Promise.all([
+    sb.rpc('get_admin_vouchers').order('created_at', { ascending: false }),
+    // Gift vouchers (3x3 lucky-draw product prizes) — get_admin_vouchers doesn't return product_name.
+    sb.from('vouchers').select('id, product_name').not('product_name', 'is', null),
+  ]);
+  const giftName = new Map((gifts || []).map(g => [g.id, g.product_name]));
+  allVouchers = (data || []).map(v => giftName.has(v.id) ? { ...v, product_name: giftName.get(v.id) } : v);
 }
 async function loadReferralPromotions() {
   const { data } = await sb.from('referral_promotions').select('*').order('created_at', { ascending: false });
@@ -3234,7 +3239,7 @@ function renderDrawPrizesTable() {
             </select>
             <span style="font-size:0.72rem;color:var(--smoke);">valid</span>
             <input type="number" min="1" id="dp-gdays-${s}" value="${t === 'product' ? (p.voucher_valid_days ?? '') : ''}" placeholder="no limit" style="width:80px;">
-            <span style="font-size:0.72rem;color:var(--smoke);">days</span>
+            <span style="font-size:0.72rem;color:var(--smoke);">days · winner gets a gift voucher (My Vouchers)</span>
           </div>
         </div>
       </td>
@@ -3453,7 +3458,8 @@ function renderVouchersRows(list) {
   document.getElementById('vouchers-body').innerHTML = list.length
     ? list.map(v => {
         const st = voucherStatus(v);
-        const discount = v.discount_type==='percent' ? `${Number(v.discount_value)}%` : `RM ${Number(v.discount_value).toLocaleString()}`;
+        const discount = v.product_name ? `🎁 Free gift: ${String(v.product_name).replace(/&/g,'&amp;').replace(/</g,'&lt;')}`
+          : v.discount_type==='percent' ? `${Number(v.discount_value)}%` : `RM ${Number(v.discount_value).toLocaleString()}`;
         const assignee = v.member_id ? `${v.member_first_name||''} ${v.member_last_name||''}`.trim()||'—' : '<span style="color:var(--smoke);">General</span>';
         return `<tr>
           <td><strong style="font-family:monospace;letter-spacing:0.02em;">${v.code}</strong></td>

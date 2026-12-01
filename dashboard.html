@@ -934,7 +934,7 @@ async function loadBookings() {
 }
 async function loadVouchers() {
   const { data } = await sb.from('vouchers')
-    .select('code, discount_type, discount_value, expires_at, used_at, is_active, note')
+    .select('code, discount_type, discount_value, expires_at, used_at, is_active, note, product_name')
     .eq('member_id', currentUser.id)
     .order('created_at', { ascending: false });
   vouchers = data || [];
@@ -1037,7 +1037,8 @@ function drawSourceLabel(d) {
 // Where the member will find the prize elsewhere in the portal.
 function prizeWhere(p) {
   switch (p && p.reward_type) {
-    case 'product':                                   return TC_I18N.t('dash.draw_where_rewards');
+    case 'product':                                   // gift vouchers since 2026-12-01; older gifts are requests
+      return TC_I18N.t(p.gift_voucher ? 'dash.draw_where_vouchers' : 'dash.draw_where_rewards');
     case 'cash': case 'trip_voucher':
     case 'hotel_voucher': case 'voucher':             return TC_I18N.t('dash.draw_where_vouchers');
     default:                                          return TC_I18N.t('dash.draw_where_points');
@@ -1756,7 +1757,9 @@ function renderVouchers() {
   }
   list.innerHTML = vouchers.map(v => {
     const st = voucherState(v);
-    const amount = v.discount_type === 'percent'
+    const amount = v.product_name
+      ? '🎁 ' + TC_I18N.t('dash.voucher_gift', { v: String(v.product_name).replace(/&/g, '&amp;').replace(/</g, '&lt;') })
+      : v.discount_type === 'percent'
       ? TC_I18N.t('dash.voucher_off_percent', { v: Number(v.discount_value) })
       : TC_I18N.t('dash.voucher_off_fixed', { v: Number(v.discount_value).toLocaleString() });
     const expiry = v.expires_at
